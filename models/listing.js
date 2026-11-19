@@ -16,7 +16,7 @@ const listingSchema = new Schema({
         },
         url: {
             type: String,
-            default: "https://ttg.com.bd/tours/package/19-exclusive-saintmartin-tour"
+            default: "/images/sample-listing.jpg"
         }
     },
 

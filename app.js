@@ -7,6 +7,7 @@ const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const wrapAsync = require("./utils/wrapAsync.js");
 const ExpressError = require("./utils/ExpressError");
+const {listingSchema} = require("./schema.js");
 
 
 const MONGO_URL = "mongodb://127.0.0.1:27017/wanderlust";
@@ -25,6 +26,7 @@ async function main() {
  app.set("view engine", "ejs");
  app.set("views", path.join(__dirname, "views"));
  app.use(express.urlencoded({extended: true}));
+ app.use(express.json());
  app.use(methodOverride("_method"));
  app.engine('ejs', ejsMate);
  app.use(express.static(path.join(__dirname, "/public")));
@@ -47,21 +49,27 @@ app.get("/listings/new", (req, res) => {
 
 //Show Route
 app.get("/listings/:id", wrapAsync(async (req, res) => {
-     let {id} = req.params;
-     id = id.trim();
-     const listing = await Listing.findById(id);
-     res.render("listings/show.ejs", { listing });
+    let {id} = req.params;
+    id = id.trim();
+
+    const listing = await Listing.findById(id);
+
+    console.log(listing);
+
+    res.render("listings/show.ejs", { listing });
 }));
+
+
 
 //Create Route
 app.post(
     "/listings", 
     wrapAsync(async (req, res, next) => {
-       if(!req.body.listing){
-        throw new ExpressError(400, "send valid data for listing");
-       }
+    let result = await listingSchema.validateAsync(req.body); 
+    console.log(result); 
+    
     const newListing = new Listing(req.body.listing);
-   await newListing.save();
+     await newListing.save();
    res.redirect("/listings"); 
     
 })
@@ -119,16 +127,25 @@ app.put("/listings/:id", wrapAsync(async (req, res) => {
 //    res.send("successful testing");
 // });
 
-// error handling
+// Error handling middleware
 app.use((req, res, next) => {
     next(new ExpressError(404, "Page Not Found!"));
 });
 
-//middleware
- app.use((err, req, res, next) => {
-    let {statusCode = 500, message="Something went wrong!"} = err;
-     res.status(statusCode).send(message);
- });
+app.use((err, req, res, next) => {
+    let { statusCode = 500 } = err;
+
+   if (err.isJoi || err.name === "ValidationError") 
+    {
+    statusCode = 400;
+    }
+
+    console.log(err);
+
+    res.status(statusCode).render("error.ejs", {
+        message: err.message
+    });
+});
 
 app.listen(8080, () => {
     console.log("server is listening to port 8080");
