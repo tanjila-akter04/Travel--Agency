@@ -85,14 +85,11 @@ app.get("/listings/new", (req, res) => {
 
 
 //Show Route
-app.get("/listings/:id", wrapAsync(async (req, res) => {
+app.get(
+    "/listings/:id", 
+    wrapAsync(async (req, res) => {
     let {id} = req.params;
-    id = id.trim();
-
-    const listing = await Listing.findById(id);
-
-    console.log(listing);
-
+    const listing = await Listing.findById(id).populate("reviews");
     res.render("listings/show.ejs", { listing });
 }));
 
